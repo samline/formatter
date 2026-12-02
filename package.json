@@ -1,6 +1,6 @@
 {
   "name": "@samline/formatter",
-  "version": "3.3.2",
+  "version": "3.3.3",
   "description": "Lightweight, framework-agnostic input formatter (numeral, date, time, credit card, general, opt-in phone) that returns split formatted/raw outputs, plus Intl display helpers and dependency-free date tools.",
   "type": "module",
   "license": "MIT",
@@ -122,7 +122,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.62.1",
-    "@samline/string": "^2.0.0",
+    "@samline/string": "^2.1.0",
     "@types/node": "^24.0.0",
     "@vitest/coverage-v8": "^5.1.0",
     "axe-core": "^4.14.0",
