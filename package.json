@@ -121,7 +121,7 @@
     "libphonenumber-js": "^1.13.7"
   },
   "devDependencies": {
-    "@playwright/test": "1.62.1",
+    "@playwright/test": "^1.65.1",
     "@samline/string": "^2.1.0",
     "@types/node": "^24.0.0",
     "@vitest/coverage-v8": "^5.1.0",

@@ -739,7 +739,7 @@ export default {
   ruleLabel: 'Result',
   validLabel: 'Looks valid',
   emptyRaw: '—',
-  samplesLabel: 'Try a value',
+  samplesLabel: 'Try it',
   reset: 'Reset',
   noscript:
     'Enable JavaScript to format the fields as you type. The example source files remain readable below.',
