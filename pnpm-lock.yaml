@@ -174,7 +174,7 @@ importers:
         version: 1.13.16
     devDependencies:
       '@playwright/test':
-        specifier: ^1.65.1
+        specifier: 1.65.2
         version: 1.65.2
       '@samline/string':
         specifier: ^2.1.0
