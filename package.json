@@ -21,29 +21,54 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./vanilla": {
-      "types": "./dist/vanilla/index.d.ts",
-      "import": "./dist/vanilla/index.js",
-      "require": "./dist/vanilla/index.cjs"
+      "import": {
+        "types": "./dist/vanilla/index.d.ts",
+        "default": "./dist/vanilla/index.js"
+      },
+      "require": {
+        "types": "./dist/vanilla/index.d.cts",
+        "default": "./dist/vanilla/index.cjs"
+      }
     },
     "./phone": {
-      "types": "./dist/phone/index.d.ts",
-      "import": "./dist/phone/index.js",
-      "require": "./dist/phone/index.cjs"
+      "import": {
+        "types": "./dist/phone/index.d.ts",
+        "default": "./dist/phone/index.js"
+      },
+      "require": {
+        "types": "./dist/phone/index.d.cts",
+        "default": "./dist/phone/index.cjs"
+      }
     },
     "./intl": {
-      "types": "./dist/intl/index.d.ts",
-      "import": "./dist/intl/index.js",
-      "require": "./dist/intl/index.cjs"
+      "import": {
+        "types": "./dist/intl/index.d.ts",
+        "default": "./dist/intl/index.js"
+      },
+      "require": {
+        "types": "./dist/intl/index.d.cts",
+        "default": "./dist/intl/index.cjs"
+      }
     },
     "./date": {
-      "types": "./dist/date/index.d.ts",
-      "import": "./dist/date/index.js",
-      "require": "./dist/date/index.cjs"
+      "import": {
+        "types": "./dist/date/index.d.ts",
+        "default": "./dist/date/index.js"
+      },
+      "require": {
+        "types": "./dist/date/index.d.cts",
+        "default": "./dist/date/index.cjs"
+      }
     },
     "./browser": {
       "types": "./dist/browser/formatter.d.ts",
