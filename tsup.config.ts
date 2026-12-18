@@ -14,7 +14,7 @@ const builds: Options[] = [
       'date/index': 'src/date/index.ts',
     },
     format: ['esm', 'cjs'],
-    dts: true,
+    dts: { resolve: ['@samline/string'] },
     target: 'es2020',
     outDir: 'dist',
     clean: false,
@@ -25,7 +25,7 @@ const builds: Options[] = [
   {
     entry: { formatter: 'src/browser/global.ts' },
     format: ['iife'],
-    dts: true,
+    dts: { resolve: ['@samline/string'] },
     target: 'es2020',
     outDir: 'dist/browser',
     clean: false,
@@ -38,7 +38,7 @@ const builds: Options[] = [
     // Same global API plus phone support (bundles libphonenumber-js metadata).
     entry: { 'formatter.phone': 'src/browser/phone.ts' },
     format: ['iife'],
-    dts: true,
+    dts: { resolve: ['@samline/string'] },
     target: 'es2020',
     outDir: 'dist/browser',
     clean: false,
@@ -52,7 +52,7 @@ const builds: Options[] = [
     // (or formatter.phone.global.js) and it adds `window.Formatter.date`.
     entry: { 'formatter.date': 'src/browser/date.ts' },
     format: ['iife'],
-    dts: true,
+    dts: { resolve: ['@samline/string'] },
     target: 'es2020',
     outDir: 'dist/browser',
     clean: false,

@@ -237,6 +237,9 @@ describe('built package', () => {
       })
     ) as { files: { path: string }[] }
     const files = packed.files.map(file => file.path)
+    for (const file of files.filter(path => /\.d\.c?ts$/.test(path))) {
+      expect(readFileSync(join(root, file), 'utf8'), file).not.toContain('@samline/string')
+    }
     for (const required of [
       'package.json',
       'README.md',
