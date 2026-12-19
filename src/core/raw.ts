@@ -459,9 +459,10 @@ export const getRawValue = (
       }
       // Padding zeros are display-only: drop trailing decimal zeros (and a
       // bare decimal point) so `raw` is the same before and after padding.
-      return options.numeralDecimalPadding === true && raw.includes('.')
-        ? raw.replace(/\.?0+$/, '').replace(/\.$/, '')
-        : raw
+      if (options.numeralDecimalPadding !== true || !raw.includes('.')) return raw
+      let end = raw.length
+      while (raw[end - 1] === '0') end--
+      return raw.slice(0, raw[end - 1] === '.' ? end - 1 : end)
     }
 
     case 'creditCard':

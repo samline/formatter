@@ -111,7 +111,7 @@ const compact = <T extends object>(options: T): T =>
 /* Numbers                                                                   */
 /* ------------------------------------------------------------------------ */
 
-const NUMERIC_STRING = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i
+const NUMERIC_STRING = /^[+-]?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i
 
 const isEmpty = (value: unknown): boolean => value === null || value === undefined || value === ''
 

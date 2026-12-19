@@ -1,3 +1,4 @@
+import { renderPattern } from './pattern.js'
 import type { DurationObject } from './manipulate.js'
 import {
   cached,
@@ -264,10 +265,8 @@ export const formatDurationPattern = (
     s: String(duration.seconds),
     SSS: pad(duration.milliseconds, 3),
   }
-  return pattern.replace(
-    /\[([^\]]*)]|SSS|HH|mm|ss|[YMWDHms]/g,
-    (match, literal: string | undefined) =>
-      literal !== undefined ? literal : (values[match] ?? match)
+  return renderPattern(pattern, part =>
+    part.replace(/SSS|HH|mm|ss|[YMWDHms]/g, match => values[match] ?? match)
   )
 }
 

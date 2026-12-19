@@ -1,3 +1,4 @@
+import { visitPattern } from './pattern.js'
 import { TOKENS } from './format.js'
 import { dayPeriods, monthNames, weekdayNames } from './names.js'
 import {
@@ -113,14 +114,20 @@ const parseWith = (text: string, format: string, options: ParseDateOptions): Dat
   const { locale, timeZone, strict = true } = options
   const fields: Fields = {}
   let position = 0
-  let last = 0
   const pieces: Array<{ literal: string } | { token: string }> = []
-  for (const match of format.matchAll(TOKENS)) {
-    if ((match.index ?? 0) > last) pieces.push({ literal: format.slice(last, match.index) })
-    pieces.push(match[1] !== undefined ? { literal: match[1] } : { token: match[0] })
-    last = (match.index ?? 0) + match[0].length
-  }
-  if (last < format.length) pieces.push({ literal: format.slice(last) })
+  visitPattern(format, (part, quoted) => {
+    if (quoted) {
+      pieces.push({ literal: part })
+      return
+    }
+    let last = 0
+    for (const match of part.matchAll(TOKENS)) {
+      if (match.index > last) pieces.push({ literal: part.slice(last, match.index) })
+      pieces.push({ token: match[0] })
+      last = match.index + match[0].length
+    }
+    if (last < part.length) pieces.push({ literal: part.slice(last) })
+  })
 
   for (const piece of pieces) {
     const rest = text.slice(position)

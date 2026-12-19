@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Avoid excessive backtracking in date patterns, numeric strings and padded decimals.
 - Resolve CommonJS imports to CommonJS declarations in TypeScript node16 and node18 modes.
 - Bundle public character map types so TypeScript consumers can use Formatter without installing `@samline/string`.
 

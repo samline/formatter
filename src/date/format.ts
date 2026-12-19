@@ -1,3 +1,4 @@
+import { renderPattern, visitPattern } from './pattern.js'
 import {
   dayPeriods,
   monthNames,
@@ -27,7 +28,7 @@ import {
  * Tokens, longest first. `[text]` is printed as is. Shared with `parseDate`.
  */
 export const TOKENS =
-  /\[([^\]]*)]|YYYY|YY|Q|MMMM|MMM|MM|M|Do|DDDD|DDD|DD|D|dddd|ddd|dd|d|E|e|ww|w|WW|W|gggg|GGGG|HH|H|hh|h|kk|k|mm|m|ss|s|SSS|SS|S|A|a|X|x|ZZ|Z|zzz|z|LTS|LT|LLLL|LLL|LL|L|llll|lll|ll|l/g
+  /YYYY|YY|Q|MMMM|MMM|MM|M|Do|DDDD|DDD|DD|D|dddd|ddd|dd|d|E|e|ww|w|WW|W|gggg|GGGG|HH|H|hh|h|kk|k|mm|m|ss|s|SSS|SS|S|A|a|X|x|ZZ|Z|zzz|z|LTS|LT|LLLL|LLL|LL|L|llll|lll|ll|l/g
 
 export interface FormatDatePatternOptions extends DateOptions {
   /** Returned when the value cannot be read as a date. Defaults to `''`. */
@@ -200,8 +201,13 @@ const toTag = (locale: DateLocale | undefined): string | undefined =>
   locale === undefined ? undefined : typeof locale === 'string' ? locale : locale[0]
 
 /** Months next to a day number use the "format" form ("12 ноября"); alone, the "standalone" form. */
-const monthContextOf = (pattern: string): 'format' | 'standalone' =>
-  /D/.test(pattern.replace(/\[[^\]]*]/g, '')) ? 'format' : 'standalone'
+const monthContextOf = (pattern: string): 'format' | 'standalone' => {
+  let day = false
+  visitPattern(pattern, (part, quoted) => {
+    if (!quoted && part.includes('D')) day = true
+  })
+  return day ? 'format' : 'standalone'
+}
 
 /**
  * Format a date with tokens: `formatDatePattern(date, 'DD/MM/YYYY')` →
@@ -221,8 +227,8 @@ export const formatDatePattern = (
   if (!isValid(date)) return fallback
   const parts = getParts(date, options.timeZone)
   const monthContext = monthContextOf(pattern)
-  return pattern.replace(TOKENS, (match: string, literal: string | undefined) =>
-    literal !== undefined ? literal : renderToken(match, date, parts, options, monthContext)
+  return renderPattern(pattern, part =>
+    part.replace(TOKENS, match => renderToken(match, date, parts, options, monthContext))
   )
 }
 
