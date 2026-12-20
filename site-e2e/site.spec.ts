@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
+import { lastCopied, recordClipboard } from './clipboard'
 import { readFile, readdir } from 'node:fs/promises'
 import { codeColors } from '../shared/testing/code-colors'
 import { project } from '../shared/lib/project.mjs'
@@ -115,7 +116,7 @@ test('file tabs copy exact highlighted source and feedback resets independently'
   page,
   context,
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await recordClipboard(page)
   for (const path of ['examples/', 'docs/getting-started/']) {
     await page.goto(path)
     if (path === 'examples/')
@@ -128,186 +129,199 @@ test('file tabs copy exact highlighted source and feedback resets independently'
       expect(await panel.locator('code span[style]').count()).toBeGreaterThan(2)
       const copy = panel.getByRole('button')
       await copy.click()
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text)
+      expect(await lastCopied(page)).toBe(text)
       await expect(copy).toContainText('Copied!')
       await expect(copy).toContainText('Copy', { timeout: 4000 })
     }
   }
 })
-test('copied CDN and ESM files run for all twenty scenarios', async ({ page, context }) => {
-  // The CDN URL is served from this checkout's build; this proves the copied
-  // code, not jsDelivr availability or npm publication.
-  const coreIife = readFileSync(
-    new URL('../dist/browser/formatter.global.js', import.meta.url),
-    'utf8'
-  )
-  const phoneIife = readFileSync(
-    new URL('../dist/browser/formatter.phone.global.js', import.meta.url),
-    'utf8'
-  )
-  const dateIife = readFileSync(
-    new URL('../dist/browser/formatter.date.global.js', import.meta.url),
-    'utf8'
-  )
-  // [typed, formatted, raw]; the validator has no raw, only a status.
-  const cases: Record<string, [string, string, string]> = {
-    phone: ['5598765432', '55 9876 5432', '5598765432'],
-    amount: ['2500.755', '$2,500.75', '2500.75'],
-    euro: ['2500,755', '2.500,75 €', '2500.75'],
-    quantity: ['-0042', '42', '42'],
-    date: ['24/12/2026', '24/12/2026', '2026-12-24'],
-    expiry: ['0731', '07/31', '07/31'],
-    time: ['1805', '18:05', '18:05'],
-    weekday: ['24122026', '24/12/2026', '24/12/2026'],
-    strict: ['2026-02-30', '2026-02-30', '2026-02-30'],
-    shift: ['20270228', '2027-02-28', '2027-02-28'],
-    card: ['5555555555554444', '5555 5555 5555 4444', '5555555555554444'],
-    reference: ['11112222', 'ORD-1111-2222', '11112222'],
-    weight: ['250', '250 kg', '250'],
-    promo: ['save40', 'SAVE40', '40'],
-    postal: ['100011234', '10001-1234', '100011234'],
-    postcode: ['k1a 0b1', 'K1A 0B1', 'K1A 0B1'],
-    curp: ['lopj921215mdfrrs05', 'LOPJ921215MDFRRS05', 'LOPJ921215MDFRRS05'],
-    color: ['00aa55', '#00AA55', '#00AA55'],
-    iban: ['gb82west12345698765433', 'GB82 WEST 1234 5698 7654 33', 'GB82WEST12345698765433'],
-    validator: ['not-an-email', 'not-an-email', ''],
-  }
-  // Scenarios whose copied files load the date add-on.
-  const datePresets = ['weekday', 'strict', 'shift']
-  await page.goto('examples/')
-  const example = await context.newPage()
-  const errors: string[] = []
-  example.on('pageerror', error => errors.push(error.message))
-  // Only the phone scenario may copy the phone build; the rest get the core,
-  // and the date-tools scenario adds the date add-on after it.
-  await example.route('https://cdn.jsdelivr.net/npm/**', route => {
-    const url = route.request().url()
-    const body = url.endsWith('/formatter.phone.global.js')
-      ? phoneIife
-      : url.endsWith('/formatter.date.global.js')
-        ? dateIife
-        : coreIife
-    return route.fulfill({ body, contentType: 'text/javascript' })
-  })
-  // ESM files import the package by name; map it to the same build for the test.
-  await example.route('https://example.test/formatter.js', route =>
-    route.fulfill({
-      body: [
-        'export const { format, regex, version } = window.Formatter',
-        'export const { isValidCard, isValidClabe, isValidCurp, isValidIban } = window.Formatter.checks',
-      ].join('\n'),
-      contentType: 'text/javascript',
-    })
-  )
-  await example.route('https://example.test/formatter-date.js', route =>
-    route.fulfill({
-      body: [
-        'export const { addDate, daysInMonth, endOfDate, formatDatePattern } = window.Formatter.date',
-        'export const { isValidDate, parseDate } = window.Formatter.date',
-      ].join('\n'),
-      contentType: 'text/javascript',
-    })
-  )
-  // The inlined phone build has already registered phones.
-  await example.route('https://example.test/formatter-phone.js', route =>
-    route.fulfill({ body: 'export const registerPhone = () => {}', contentType: 'text/javascript' })
-  )
-  for (const [preset, [input, formatted, raw]] of Object.entries(cases)) {
-    const section = page.locator(`#${preset}`)
-    await section.getByText('Explore the code', { exact: true }).click()
-    for (const mode of ['HTML / CDN', 'Package / ESM']) {
-      await section.getByRole('tab', { name: mode, exact: true }).click()
-      const panel = section.getByRole('tabpanel', { name: mode, exact: true })
-      const viewer = panel.locator('[data-code-files]')
-      await viewer.getByRole('tab', { name: 'Complete file', exact: true }).click()
-      let complete = (await viewer
-        .getByRole('tabpanel', { name: 'Complete file', exact: true })
-        .locator('code')
-        .textContent())!
-      if (mode === 'Package / ESM') {
-        expect(complete).toContain("from '@samline/formatter'")
-        const usesPhone = complete.includes("from '@samline/formatter/phone'")
-        expect(usesPhone, preset).toBe(preset === 'phone')
-        const usesDate = complete.includes("from '@samline/formatter/date'")
-        expect(usesDate, preset).toBe(datePresets.includes(preset))
-        const iife = (usesPhone ? phoneIife : coreIife) + (usesDate ? `\n${dateIife}` : '')
-        complete = complete
-          .replace("from '@samline/formatter'", "from 'https://example.test/formatter.js'")
-          .replace(
-            "from '@samline/formatter/phone'",
-            "from 'https://example.test/formatter-phone.js'"
-          )
-          .replace(
-            "from '@samline/formatter/date'",
-            "from 'https://example.test/formatter-date.js'"
-          )
-          .replace(
-            '<head>',
-            () => `<head><script>${iife.replaceAll('</script', '<\\/script')}</script>`
-          )
-      } else {
-        expect(complete).toContain('https://cdn.jsdelivr.net/npm/@samline/formatter@')
-        expect(complete.includes('formatter.phone.global.js'), preset).toBe(preset === 'phone')
-        expect(complete.includes('formatter.date.global.js'), preset).toBe(
-          datePresets.includes(preset)
-        )
-      }
-      // Navigate (instead of setContent) so each document gets fresh globals.
-      const document = complete
-      await example.route('https://example.test/index.html', route =>
-        route.fulfill({ body: document, contentType: 'text/html' })
+const cases: Record<string, [string, string, string]> = {
+  phone: ['5598765432', '55 9876 5432', '5598765432'],
+  amount: ['2500.755', '$2,500.75', '2500.75'],
+  euro: ['2500,755', '2.500,75 €', '2500.75'],
+  quantity: ['-0042', '42', '42'],
+  date: ['24/12/2026', '24/12/2026', '2026-12-24'],
+  expiry: ['0731', '07/31', '07/31'],
+  time: ['1805', '18:05', '18:05'],
+  weekday: ['24122026', '24/12/2026', '24/12/2026'],
+  strict: ['2026-02-30', '2026-02-30', '2026-02-30'],
+  shift: ['20270228', '2027-02-28', '2027-02-28'],
+  card: ['5555555555554444', '5555 5555 5555 4444', '5555555555554444'],
+  reference: ['11112222', 'ORD-1111-2222', '11112222'],
+  weight: ['250', '250 kg', '250'],
+  promo: ['save40', 'SAVE40', '40'],
+  postal: ['100011234', '10001-1234', '100011234'],
+  postcode: ['k1a 0b1', 'K1A 0B1', 'K1A 0B1'],
+  curp: ['lopj921215mdfrrs05', 'LOPJ921215MDFRRS05', 'LOPJ921215MDFRRS05'],
+  color: ['00aa55', '#00AA55', '#00AA55'],
+  iban: ['gb82west12345698765433', 'GB82 WEST 1234 5698 7654 33', 'GB82WEST12345698765433'],
+  validator: ['not-an-email', 'not-an-email', ''],
+}
+for (const chosen of Object.keys(cases))
+  test(
+    chosen + ' copied CDN and ESM files run for all twenty scenarios',
+    async ({ page, context }) => {
+      // The CDN URL is served from this checkout's build; this proves the copied
+      // code, not jsDelivr availability or npm publication.
+      const coreIife = readFileSync(
+        new URL('../dist/browser/formatter.global.js', import.meta.url),
+        'utf8'
       )
-      await example.goto('https://example.test/index.html')
-      await example.unroute('https://example.test/index.html')
-      expect(errors, `${preset} ${mode}`).toEqual([])
-      const field = example.locator('input[type=text]')
-      await expect(field).not.toHaveValue('')
-      await field.fill(input)
-      await expect(field, `${preset} ${mode}`).toHaveValue(formatted)
-      if (preset === 'validator') {
-        await expect(example.locator('[data-status]')).toHaveText(
-          'Please enter a valid email address.'
-        )
-        await example.locator('select').selectOption('slug')
-        await field.fill('my-post')
-        await expect(example.locator('[data-status]')).toHaveText('Looks valid')
-        continue
+      const phoneIife = readFileSync(
+        new URL('../dist/browser/formatter.phone.global.js', import.meta.url),
+        'utf8'
+      )
+      const dateIife = readFileSync(
+        new URL('../dist/browser/formatter.date.global.js', import.meta.url),
+        'utf8'
+      )
+      // [typed, formatted, raw]; the validator has no raw, only a status.
+      // Scenarios whose copied files load the date add-on.
+      const datePresets = ['weekday', 'strict', 'shift']
+      await page.goto('examples/')
+      const example = await context.newPage()
+      const errors: string[] = []
+      example.on('pageerror', error => errors.push(error.message))
+      // Only the phone scenario may copy the phone build; the rest get the core,
+      // and the date-tools scenario adds the date add-on after it.
+      await example.route('https://cdn.jsdelivr.net/npm/**', route => {
+        const url = route.request().url()
+        const body = url.endsWith('/formatter.phone.global.js')
+          ? phoneIife
+          : url.endsWith('/formatter.date.global.js')
+            ? dateIife
+            : coreIife
+        return route.fulfill({ body, contentType: 'text/javascript' })
+      })
+      // ESM files import the package by name; map it to the same build for the test.
+      await example.route('https://example.test/formatter.js', route =>
+        route.fulfill({
+          body: [
+            'export const { format, regex, version } = window.Formatter',
+            'export const { isValidCard, isValidClabe, isValidCurp, isValidIban } = window.Formatter.checks',
+          ].join('\n'),
+          contentType: 'text/javascript',
+        })
+      )
+      await example.route('https://example.test/formatter-date.js', route =>
+        route.fulfill({
+          body: [
+            'export const { addDate, daysInMonth, endOfDate, formatDatePattern } = window.Formatter.date',
+            'export const { isValidDate, parseDate } = window.Formatter.date',
+          ].join('\n'),
+          contentType: 'text/javascript',
+        })
+      )
+      // The inlined phone build has already registered phones.
+      await example.route('https://example.test/formatter-phone.js', route =>
+        route.fulfill({
+          body: 'export const registerPhone = () => {}',
+          contentType: 'text/javascript',
+        })
+      )
+      for (const [preset, [input, formatted, raw]] of Object.entries(cases)) {
+        if (preset !== chosen) continue
+        const section = page.locator(`#${preset}`)
+        await section.getByText('Explore the code', { exact: true }).click()
+        for (const mode of ['HTML / CDN', 'Package / ESM']) {
+          await section.getByRole('tab', { name: mode, exact: true }).click()
+          const panel = section.getByRole('tabpanel', { name: mode, exact: true })
+          const viewer = panel.locator('[data-code-files]')
+          await viewer.getByRole('tab', { name: 'Complete file', exact: true }).click()
+          let complete = (await viewer
+            .getByRole('tabpanel', { name: 'Complete file', exact: true })
+            .locator('code')
+            .textContent())!
+          if (mode === 'Package / ESM') {
+            expect(complete).toContain("from '@samline/formatter'")
+            const usesPhone = complete.includes("from '@samline/formatter/phone'")
+            expect(usesPhone, preset).toBe(preset === 'phone')
+            const usesDate = complete.includes("from '@samline/formatter/date'")
+            expect(usesDate, preset).toBe(datePresets.includes(preset))
+            const iife = (usesPhone ? phoneIife : coreIife) + (usesDate ? `\n${dateIife}` : '')
+            complete = complete
+              .replace("from '@samline/formatter'", "from 'https://example.test/formatter.js'")
+              .replace(
+                "from '@samline/formatter/phone'",
+                "from 'https://example.test/formatter-phone.js'"
+              )
+              .replace(
+                "from '@samline/formatter/date'",
+                "from 'https://example.test/formatter-date.js'"
+              )
+              .replace(
+                '<head>',
+                () => `<head><script>${iife.replaceAll('</script', '<\\/script')}</script>`
+              )
+          } else {
+            expect(complete).toContain('https://cdn.jsdelivr.net/npm/@samline/formatter@')
+            expect(complete.includes('formatter.phone.global.js'), preset).toBe(preset === 'phone')
+            expect(complete.includes('formatter.date.global.js'), preset).toBe(
+              datePresets.includes(preset)
+            )
+          }
+          // Navigate (instead of setContent) so each document gets fresh globals.
+          const document = complete
+          await example.route('https://example.test/index.html', route =>
+            route.fulfill({ body: document, contentType: 'text/html' })
+          )
+          await example.goto('https://example.test/index.html')
+          await example.unroute('https://example.test/index.html')
+          expect(errors, `${preset} ${mode}`).toEqual([])
+          const field = example.locator('input[type=text]')
+          await expect(field).not.toHaveValue('')
+          await field.fill(input)
+          await expect(field, `${preset} ${mode}`).toHaveValue(formatted)
+          if (preset === 'validator') {
+            await expect(example.locator('[data-status]')).toHaveText(
+              'Please enter a valid email address.'
+            )
+            await example.locator('select').selectOption('slug')
+            await field.fill('my-post')
+            await expect(example.locator('[data-status]')).toHaveText('Looks valid')
+            continue
+          }
+          await expect(example.locator('input[type=hidden]')).toHaveValue(raw)
+          await expect(example.locator('output[data-raw]')).toHaveText(raw)
+          if (preset === 'strict') {
+            // The copied rejectReason must match the preview's (demo-runtime.ts).
+            await expect(example.locator('[data-status]')).toHaveText('February 2026 has 28 days.')
+            await expect(example.locator('output[data-date]')).toHaveText('—')
+            await field.fill('2026-13-01')
+            await expect(example.locator('[data-status]')).toHaveText('Month 13 does not exist.')
+            await field.fill('2028-02-29')
+            await expect(example.locator('[data-status]')).toHaveText('Valid date')
+            await expect(example.locator('output[data-date]')).toHaveText(
+              'Tuesday, February 29, 2028'
+            )
+          }
+          if (preset === 'shift') {
+            await example.locator('select').selectOption('12')
+            await expect(example.locator('output[data-date]')).toHaveText([
+              '2028-02-28',
+              '2028-02-29',
+            ])
+          }
+          if (preset === 'weekday') {
+            await expect(example.locator('output[data-date]').first()).toHaveText('jueves')
+            await example.locator('select').selectOption('en-US')
+            await expect(example.locator('output[data-date]').first()).toHaveText('Thursday')
+          }
+          if (preset === 'postcode') {
+            await example.locator('select').selectOption('CA')
+            await expect(example.locator('[data-status]')).toHaveText('Valid postal code')
+          }
+          // The pattern passes; only the check digits catch the typo.
+          if (preset === 'iban')
+            await expect(example.locator('[data-status]')).toHaveText(
+              'One character is wrong: the IBAN check digits do not match.'
+            )
+        }
       }
-      await expect(example.locator('input[type=hidden]')).toHaveValue(raw)
-      await expect(example.locator('output[data-raw]')).toHaveText(raw)
-      if (preset === 'strict') {
-        // The copied rejectReason must match the preview's (demo-runtime.ts).
-        await expect(example.locator('[data-status]')).toHaveText('February 2026 has 28 days.')
-        await expect(example.locator('output[data-date]')).toHaveText('—')
-        await field.fill('2026-13-01')
-        await expect(example.locator('[data-status]')).toHaveText('Month 13 does not exist.')
-        await field.fill('2028-02-29')
-        await expect(example.locator('[data-status]')).toHaveText('Valid date')
-        await expect(example.locator('output[data-date]')).toHaveText('Tuesday, February 29, 2028')
-      }
-      if (preset === 'shift') {
-        await example.locator('select').selectOption('12')
-        await expect(example.locator('output[data-date]')).toHaveText(['2028-02-28', '2028-02-29'])
-      }
-      if (preset === 'weekday') {
-        await expect(example.locator('output[data-date]').first()).toHaveText('jueves')
-        await example.locator('select').selectOption('en-US')
-        await expect(example.locator('output[data-date]').first()).toHaveText('Thursday')
-      }
-      if (preset === 'postcode') {
-        await example.locator('select').selectOption('CA')
-        await expect(example.locator('[data-status]')).toHaveText('Valid postal code')
-      }
-      // The pattern passes; only the check digits catch the typo.
-      if (preset === 'iban')
-        await expect(example.locator('[data-status]')).toHaveText(
-          'One character is wrong: the IBAN check digits do not match.'
-        )
+      expect(errors).toEqual([])
+      await example.close()
     }
-  }
-  expect(errors).toEqual([])
-  await example.close()
-})
+  )
 test('production Pagefind search returns meaningful links in a compact top drawer', async ({
   page,
 }) => {
@@ -350,35 +364,36 @@ test('no JavaScript preserves content, code, alternative installs and mobile nav
   await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible()
   await context.close()
 })
-test('all pages pass automated accessibility checks in both themes', async ({ page }) => {
-  test.setTimeout(120000)
-  const axe = await readFile(
-    new URL('../node_modules/axe-core/axe.min.js', import.meta.url),
-    'utf8'
-  )
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (const path of paths) {
-    await page.goto(path || './')
-    await page.addScriptTag({ content: axe })
-    for (const theme of ['dark', 'light']) {
-      await page.evaluate(async theme => {
-        document.documentElement.dataset.theme = theme
-        await document.fonts.ready
-        await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})))
-      }, theme)
-      const violations = await page.evaluate(async () => {
-        const result = await (window as any).axe.run(document, {
-          runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] },
+for (const path of paths)
+  test(path + ' all pages pass automated accessibility checks in both themes', async ({ page }) => {
+    test.setTimeout(120000)
+    const axe = await readFile(
+      new URL('../node_modules/axe-core/axe.min.js', import.meta.url),
+      'utf8'
+    )
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    {
+      await page.goto(path || './')
+      await page.addScriptTag({ content: axe })
+      for (const theme of ['dark', 'light']) {
+        await page.evaluate(async theme => {
+          document.documentElement.dataset.theme = theme
+          await document.fonts.ready
+          await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})))
+        }, theme)
+        const violations = await page.evaluate(async () => {
+          const result = await (window as any).axe.run(document, {
+            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] },
+          })
+          return result.violations.map((item: any) => ({
+            id: item.id,
+            nodes: item.nodes.map((n: any) => n.target),
+          }))
         })
-        return result.violations.map((item: any) => ({
-          id: item.id,
-          nodes: item.nodes.map((n: any) => n.target),
-        }))
-      })
-      expect(violations, `${path} ${theme}`).toEqual([])
+        expect(violations, `${path} ${theme}`).toEqual([])
+      }
     }
-  }
-})
+  })
 
 test('highlighting has the same computed palette across all three routes', async ({ page }) => {
   for (const theme of ['dark', 'light']) {

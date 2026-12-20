@@ -63,6 +63,8 @@ field.addEventListener('input', event => {
 field.addEventListener('compositionend', apply) // format once the IME commits
 ```
 
+Phone formatting does not enforce a national digit limit. An overlong number can be returned as unformatted digits. Validate the length in the form before accepting the value.
+
 The same call works for every type:
 
 ```js
