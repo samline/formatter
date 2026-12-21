@@ -6,6 +6,9 @@ interface Props extends HTMLAttributes<'select'> {
   options: readonly (readonly [value: string, label: string])[]
   value?: string
 }
+// Native select with a visible label, custom chevron and pointer cursor. Never
+// ship an unstyled native <select>: the browser arrow sits against the edge and
+// the control reads as unfinished beside the shared buttons and fields.
 const { label, id, options, value, class: className, ...attributes } = Astro.props
 ---
 
@@ -63,7 +66,7 @@ const { label, id, options, value, class: className, ...attributes } = Astro.pro
     font-size: 1rem;
     line-height: 1.4;
     cursor: pointer;
-    transition: border-color 0.15s ease;
+    transition: border-color var(--duration-ui) var(--ease-ui);
   }
   @media (hover: hover) {
     select:hover {
