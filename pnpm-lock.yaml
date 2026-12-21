@@ -178,8 +178,8 @@ importers:
         specifier: 1.65.2
         version: 1.65.2
       '@samline/string':
-        specifier: ^2.1.0
-        version: 2.1.0
+        specifier: ^2.1.1
+        version: 2.1.1
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -1628,8 +1628,8 @@ packages:
     resolution: {integrity: sha512-5u7LthWsW3fSWABtn7x4t5mjxD5Pi7D8I4cO13f4R7VJQu6FKabgRr2Xm/qqK/kpWRanMPt9HYK+4XqqwLoK6g==}
     engines: {node: '>=20'}
 
-  '@samline/string@2.1.0':
-    resolution: {integrity: sha512-ByQsvWE5Xy1nORsgGB22vP2JqgxPOjqMJpeyo22RHVaafJEyctcQw9iUOkzuvS39eY1p1MgHBi+HI+tUKYIEAQ==}
+  '@samline/string@2.1.1':
+    resolution: {integrity: sha512-vrjyPmaDH4dp54PN5QSbsuSJJ93LCDUxZAiQA0UPhkgmYWnEHqcGjQ9Dv0BdN2bQptNDs9KOlMgFJik/E87wAQ==}
     engines: {node: '>=20'}
 
   '@shikijs/core@4.6.0':
@@ -4714,7 +4714,7 @@ snapshots:
 
   '@samline/drawer@6.1.4': {}
 
-  '@samline/string@2.1.0': {}
+  '@samline/string@2.1.1': {}
 
   '@shikijs/core@4.6.0':
     dependencies:
