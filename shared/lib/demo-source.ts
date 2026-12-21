@@ -1,3 +1,4 @@
+import { exampleSelect } from './example-select'
 import {
   scenarios,
   type DemoPreset,
@@ -144,9 +145,7 @@ export const stylesFor = (_preset?: DemoPreset) => `.formatter-field {
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
-.formatter-field select {
-  cursor: pointer;
-}
+${exampleSelect('.formatter-field select')}
 .formatter-field input:focus-visible,
 .formatter-field select:focus-visible {
   outline: 0.125rem solid ${project.accentLight};
