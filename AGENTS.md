@@ -33,7 +33,7 @@ Home, Examples and Docs share one implementation from the package-landing-docs t
 - Form controls use shared components: `Select.astro` (custom chevron, pointer cursor, hover/focus states). Do not ship a native `<select>` with default styling.
 - Titles use explicit translated accents (`titleAccent` must be a trailing part of the title and never the whole title); never derive them from the last word.
 - Overview feature icons must depict their own text; never keep the template's default icons.
-- Footer, README sections and the skill download follow Ticker/Drawer/Notify exactly: footer links Docs, Installation guide, Working examples / Formatter skill for AI agents, GitHub, Changelog, npm, License (`LICENSE.md`).
+- Footer, README sections and the skill download follow package-landing-docs: footer links Docs, Installation guide, Working examples / Formatter skill for AI agents, GitHub, Changelog, npm, License (`LICENSE.md`).
 - Protected styles are fingerprinted in `design-reference.json`; `site:check:design` fails on drift. Change content and composition, not the reference geometry, unless the user approves a visual change.
 
 ## PageSpeed performance contract
